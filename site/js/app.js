@@ -1,5 +1,5 @@
 import { nextHint, PEERS, BOXES, rowOf, colOf } from './solver.js';
-import { loadCats, catFor, startCats, stopCats, peekNow } from './cats.js';
+import { loadCats, catFor, startCats, stopCats, duckCats, peekNow } from './cats.js';
 
 const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const STORE_KEY = 'mc-sudoku:v1';
@@ -180,6 +180,7 @@ function showHint() {
   }
   hint.step = 0;
   render();
+  duckCats(); // the hint card covers the lower gap
 }
 
 function hintNext() {

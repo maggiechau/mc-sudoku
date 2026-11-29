@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `mc-sudoku-${VERSION}`;
 const ASSETS = [
   './',

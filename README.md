@@ -42,7 +42,7 @@ Bump `VERSION` in `site/sw.js` whenever you publish changes so installed phones 
 
 ## Cats
 
-Each puzzle gets one cat that now and then peeks over the top of the board or leans in from a screen edge. Tap it and it ducks away. The Solved card shows it too.
+Each puzzle gets one cat. The board sits in the middle of the screen, and now and then the cat peeks into the gap above it (rising from behind the board) or below it (rising from behind the toolbar), or leans in from a screen edge. Tap it and it ducks away; it also ducks when a hint opens. The Solved card shows it too.
 
 1. Drop photos (JPG, HEIC or PNG) into `photos/`. That folder is git-ignored, so originals never get published.
 2. Cut the cats out (Apple's built-in subject lifting, macOS 14+):
@@ -61,4 +61,4 @@ Each entry in `cats.json` can carry options. Hand-set ones survive re-running th
 | `"peek": false` | you | Only shows on the Solved card (e.g. upside-down cats, or shots from above). |
 | `"exclude": true` | you | Never shown, and no cutout is written, so nothing gets published. |
 
-While testing on localhost, `peekCat('top')`, `peekCat('left')` or `peekCat('right')` in the browser console makes the cat peek right away.
+While testing on localhost, `peekCat()` in the browser console makes the cat peek right away. Force a spot with `peekCat('top')`, `'bottom'`, `'left'`, `'right'`, `'left-below'` or `'right-below'`.

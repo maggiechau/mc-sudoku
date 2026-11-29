@@ -48,8 +48,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .menu button + button { border-top: 1px solid var(--line-thin); }
 
 /* ── Board ── */
-/* board sits low (near your thumbs); the space above it is the cats' stage */
-.board-wrap { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; width: 100%; min-height: 0; }
+/* board sits in the middle; cats use the gaps above and below it */
+.board-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; }
 .board-stage {
   --size: min(100%, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 300px), 520px);
   width: var(--size); position: relative;
@@ -132,12 +132,15 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 @keyframes fade { from { opacity: 0; } }
 
 /* ── Cats ── */
-/* "top": rises from behind the board's top edge. The slot clips at the board edge. */
-.cat-top {
-  position: absolute; left: 0; right: 0; bottom: 100%;
+/* Rising cats: each slot sits in a gap and clips at its bottom edge, so the cat
+   seems to come up from behind the board (top slot) or the toolbar (bottom slot). */
+.cat-slot {
+  position: absolute; left: 0; right: 0;
   height: var(--cat-room, 0px); overflow: hidden; pointer-events: none;
 }
-.cat-top img {
+.cat-top { bottom: 100%; }
+.cat-bottom { bottom: calc(100% - 10px); } /* 10px = .controls top padding, i.e. the toolbar's top edge */
+.cat-slot img {
   position: absolute; bottom: 0; left: var(--cat-x, 50%);
   height: var(--cat-h, 120px); width: auto;
   transform: translate(-50%, 100%);
@@ -145,7 +148,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   pointer-events: auto; cursor: pointer;
   filter: drop-shadow(0 2px 4px rgba(59, 42, 32, .18));
 }
-.cat-top img.peek { transform: translate(-50%, calc(var(--cat-h) - var(--cat-rise))); }
+.cat-slot img.peek { transform: translate(-50%, calc(var(--cat-h) - var(--cat-rise))); }
 
 /* "side": leans in from the left or right screen edge, in the space above the board. */
 .cat-side { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
@@ -161,10 +164,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .cat-side img.left.peek  { transform: translateX(calc(-100% + var(--cat-rise))) scaleX(var(--flip, 1)); }
 .cat-side img.right.peek { transform: translateX(calc(100% - var(--cat-rise))) scaleX(var(--flip, -1)); }
 
-.cat-top img.quick, .cat-side img.quick { transition-duration: .35s; transition-timing-function: ease-in; }
+.cat-slot img.quick, .cat-side img.quick { transition-duration: .35s; transition-timing-function: ease-in; }
 
 .card-cat { height: 110px; width: auto; display: block; margin: -4px auto 0; filter: drop-shadow(0 3px 6px rgba(59, 42, 32, .2)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .cat-top img, .cat-side img { transition: none; }
+  .cat-slot img, .cat-side img { transition: none; }
 }

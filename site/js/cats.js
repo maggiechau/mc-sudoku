@@ -1,17 +1,20 @@
-// Ambient cats: each puzzle gets one cat, which now and then peeks over the
-// top of the board or leans in from a screen edge. Tap it and it ducks away.
+// Ambient cats: each puzzle gets one cat, which now and then peeks into the
+// space above the board (rising from behind the board's top edge) or below it
+// (rising from behind the toolbar), or leans in from a screen edge.
+// Tap it and it ducks away.
 
 const ORDER_KEY = 'mc-sudoku:cat-order';
 const FIRST_PEEK_MS = 1500;
 const STAY_MS = [7000, 12000];       // how long a peek lasts
 const AWAY_MS = [18000, 40000];      // gap between peeks
 const AWAY_AFTER_TAP_MS = [25000, 45000];
-const MIN_ROOM_TOP = 36;             // px of space above the board needed to peek
-const MIN_ROOM_SIDE = 70;
+const MIN_ROOM_RISE = 36;            // px of free space needed to rise into a gap
+const MIN_ROOM_SIDE = 70;            // px needed to lean in from a screen edge
 const SIDE_CHANCE = 0.35;
 
 const $ = (s) => document.querySelector(s);
 const rand = ([a, b]) => a + Math.random() * (b - a);
+const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
 
 let cats = [];
 let src = null;
@@ -53,6 +56,9 @@ export function catFor(game) {
 
 const later = (ms, fn) => timers.push(setTimeout(fn, ms));
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function clearSlots() {
+  for (const id of ['#cat-top', '#cat-bottom', '#cat-side']) $(id)?.replaceChildren();
+}
 
 export function startCats(cat) {
   stopCats();
@@ -67,43 +73,82 @@ export function startCats(cat) {
 export function stopCats() {
   active = false;
   clearTimers();
-  $('#cat-top')?.replaceChildren();
-  $('#cat-side')?.replaceChildren();
+  clearSlots();
+}
+
+/** Send a peeking cat away (e.g. when the hint card opens over the lower gap). */
+export function duckCats() {
+  const img = document.querySelector('#cat-top img.peek, #cat-bottom img.peek, #cat-side img.peek');
+  if (img) duck(img, true);
+}
+
+/** The two gaps a cat can use: above the board, and between the board and the toolbar. */
+function regions() {
+  const stage = $('#stage').getBoundingClientRect();
+  const header = $('#game .bar').getBoundingClientRect();
+  const tools = $('#game .tools').getBoundingClientRect();
+  const hintOpen = !$('#hint-card').hidden;
+  return {
+    game: $('#game').getBoundingClientRect(),
+    above: { room: stage.top - header.bottom - 6, edge: stage.top, slot: $('#cat-top'), width: stage.width },
+    // the hint card opens over the lower gap, so it's off-limits while a hint is showing
+    below: hintOpen ? null : {
+      room: tools.top - stage.bottom - 6, edge: tools.top, slot: $('#cat-bottom'),
+      width: $('#cat-bottom').getBoundingClientRect().width,
+    },
+  };
 }
 
 /**
  * Where this cat can peek without showing a hard photo-frame edge:
- *  top   - only if neither side nor the top is cut (the bottom hides behind the board)
- *  side  - from the side that's cut (the cut stays offscreen), or either side if none is
+ *  rise - up into a gap, only if neither side nor the top is cut (the bottom stays hidden)
+ *  side - from the side that's cut (the cut stays offscreen), or either side if none is
  */
-function options(cat, room) {
+function options(cat, R) {
   const cut = new Set(cat.cut || []);
   const opts = [];
-  if (room >= MIN_ROOM_TOP && !cut.has('top') && !cut.has('left') && !cut.has('right')) opts.push('top');
-  if (room >= MIN_ROOM_SIDE && !cut.has('top')) {
-    if (cut.has('left') && cut.has('right')) { /* both sides cut: no clean side peek */ }
-    else if (cut.has('left')) opts.push('left');
-    else if (cut.has('right')) opts.push('right');
-    else opts.push('left', 'right');
+  if (cut.has('top')) return { opts, cut };
+  for (const where of ['above', 'below']) {
+    const r = R[where];
+    if (!r) continue;
+    if (r.room >= MIN_ROOM_RISE && !cut.has('left') && !cut.has('right')) opts.push({ where, kind: 'rise' });
+    if (r.room >= MIN_ROOM_SIDE) {
+      if (cut.has('left') && cut.has('right')) continue; // no clean side peek
+      if (cut.has('left')) opts.push({ where, kind: 'left' });
+      else if (cut.has('right')) opts.push({ where, kind: 'right' });
+      else opts.push({ where, kind: 'left' }, { where, kind: 'right' });
+    }
   }
   return { opts, cut };
+}
+
+/** Pick a gap first (above/below, evenly), then rise vs. side within it. */
+function choose(opts) {
+  const where = pick([...new Set(opts.map((o) => o.where))]);
+  const here = opts.filter((o) => o.where === where);
+  const rise = here.find((o) => o.kind === 'rise');
+  const sides = here.filter((o) => o.kind !== 'rise');
+  return rise && (!sides.length || Math.random() >= SIDE_CHANCE) ? rise : pick(sides);
+}
+
+/** Dev names: 'top' | 'bottom' | 'left' | 'right' | 'left-below' | 'right-below'. */
+function parseForce(force) {
+  if (force === 'top') return { where: 'above', kind: 'rise' };
+  if (force === 'bottom') return { where: 'below', kind: 'rise' };
+  const [kind, w] = force.split('-');
+  return { where: w === 'below' ? 'below' : 'above', kind };
 }
 
 function peek(force) {
   if (!active) return;
   const cat = bySrc(src);
-  const game = $('#game').getBoundingClientRect();
-  const header = $('#game .bar').getBoundingClientRect();
-  const stage = $('#stage').getBoundingClientRect();
-  const room = stage.top - header.bottom - 6;
-  const { opts, cut } = options(cat, room);
-  let mode = force;
-  if (!mode) {
-    if (!opts.length) { later(rand(AWAY_MS), peek); return; }
-    const sides = opts.filter((o) => o !== 'top');
-    mode = opts.includes('top') && (!sides.length || Math.random() >= SIDE_CHANCE)
-      ? 'top' : sides[Math.floor(Math.random() * sides.length)];
-  }
+  const R = regions();
+  const { opts, cut } = options(cat, R);
+  let mode;
+  if (force) mode = parseForce(force);
+  else if (opts.length) mode = choose(opts);
+  const r = mode && R[mode.where];
+  if (!r) { later(rand(AWAY_MS), peek); return; }
 
   const img = new Image();
   img.alt = '';
@@ -113,29 +158,30 @@ function peek(force) {
   img.onload = () => {
     if (!active) return;
     const aspect = img.naturalWidth / img.naturalHeight || 1;
-    if (mode !== 'top') {
-      const h = Math.min(150, room - 10);
+    clearSlots();
+    if (mode.kind === 'rise') {
+      let h = Math.min(170, Math.max(70, r.room * 1.5));
+      h = Math.min(h, (r.width * 0.55) / aspect); // keep wide (lying-down) cats from spanning the screen
+      const w = h * aspect;
+      r.slot.style.setProperty('--cat-room', `${r.room}px`);
+      img.style.setProperty('--cat-h', `${h}px`);
+      img.style.setProperty('--cat-rise', `${Math.min(r.room - 4, h * 0.62)}px`);
+      // keep the whole cat inside the slot's width, so its sides are never clipped
+      img.style.setProperty('--cat-x', `${w / 2 + Math.random() * Math.max(0, r.width - w)}px`);
+      r.slot.replaceChildren(img);
+    } else {
+      const h = Math.min(150, r.room - 10);
       // Mirror a right-side cat so it faces inward, unless its cut edge must stay at the screen edge.
-      const flip = mode === 'right' && !cut.has('right') ? -1 : mode === 'left' && cut.has('right') ? -1 : 1;
-      img.classList.add(mode);
+      const flip = mode.kind === 'right' && !cut.has('right') ? -1 : mode.kind === 'left' && cut.has('right') ? -1 : 1;
+      img.classList.add(mode.kind);
       img.style.setProperty('--flip', flip);
       img.style.setProperty('--cat-h', `${h}px`);
-      img.style.setProperty('--cat-y', `${stage.top - game.top - h + 2}px`); // sits level with the board's top edge
-      img.style.setProperty('--cat-rise', `${Math.round(Math.min(h * aspect * 0.55, game.width * 0.38))}px`);
-      $('#cat-top').replaceChildren();
-      $('#cat-side').replaceChildren(img);
-    } else {
-      let h = Math.min(170, Math.max(70, room * 1.5));
-      h = Math.min(h, (stage.width * 0.55) / aspect); // keep wide (lying-down) cats from spanning the board
+      // sits level with the board's top edge (above) or the toolbar's top edge (below)
+      img.style.setProperty('--cat-y', `${r.edge - R.game.top - h + 2}px`);
+      // show about half of a cat leaning in, but more of a narrow one so its face isn't cut off
       const w = h * aspect;
-      const slot = $('#cat-top');
-      slot.style.setProperty('--cat-room', `${room}px`);
-      img.style.setProperty('--cat-h', `${h}px`);
-      img.style.setProperty('--cat-rise', `${Math.min(room - 4, h * 0.62)}px`);
-      // keep the whole cat inside the board's width, so the slot never clips its sides
-      img.style.setProperty('--cat-x', `${w / 2 + Math.random() * Math.max(0, stage.width - w)}px`);
-      $('#cat-side').replaceChildren();
-      slot.replaceChildren(img);
+      img.style.setProperty('--cat-rise', `${Math.round(Math.min(w * (w < 90 ? 0.8 : 0.55), R.game.width * 0.38))}px`);
+      $('#cat-side').replaceChildren(img);
     }
     // two frames so the starting (hidden) position renders before we animate
     requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add('peek')));
@@ -152,11 +198,10 @@ function duck(img, quick = false) {
   if (active) later(rand(quick ? AWAY_AFTER_TAP_MS : AWAY_MS), peek);
 }
 
-/** Dev helper (localhost only): peekCat() picks like normal; peekCat('top' | 'left' | 'right') forces one. */
+/** Dev helper (localhost only): peekCat() picks like normal; peekCat('bottom') etc. forces one. */
 export function peekNow(mode) {
   if (!active) return;
   clearTimers();
-  $('#cat-top').replaceChildren();
-  $('#cat-side').replaceChildren();
+  clearSlots();
   peek(mode);
 }
