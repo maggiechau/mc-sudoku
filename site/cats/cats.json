@@ -1,0 +1,79 @@
+[
+  {
+    "cut" : [
+
+    ],
+    "src" : "cats\/img-0053.png"
+  },
+  {
+    "cut" : [
+      "left"
+    ],
+    "src" : "cats\/img-0497.png"
+  },
+  {
+    "cut" : [
+      "right"
+    ],
+    "src" : "cats\/img-0576.png"
+  },
+  {
+    "cut" : [
+
+    ],
+    "src" : "cats\/img-6374.png"
+  },
+  {
+    "cut" : [
+
+    ],
+    "src" : "cats\/img-7321.png"
+  },
+  {
+    "cut" : [
+      "right"
+    ],
+    "src" : "cats\/img-7684.png"
+  },
+  {
+    "cut" : [
+      "left"
+    ],
+    "peek" : false,
+    "src" : "cats\/img-7971.png"
+  },
+  {
+    "cut" : [
+
+    ],
+    "src" : "cats\/img-8027.png"
+  },
+  {
+    "cut" : [
+
+    ],
+    "src" : "cats\/img-9511.png"
+  },
+  {
+    "cut" : [
+
+    ],
+    "peek" : false,
+    "src" : "cats\/img-9619.png"
+  },
+  {
+    "cut" : [
+      "left",
+      "right"
+    ],
+    "src" : "cats\/img-9880.png"
+  },
+  {
+    "cut" : [
+      "bottom",
+      "left"
+    ],
+    "exclude" : true,
+    "src" : "cats\/img-9934.png"
+  }
+]

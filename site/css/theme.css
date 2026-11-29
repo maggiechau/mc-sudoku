@@ -1,0 +1,47 @@
+/* ─────────────────────────────────────────────
+   THEME — every color in the app lives here.
+   Cream & espresso. Tweak a value, reload.
+   ───────────────────────────────────────────── */
+:root {
+  /* page */
+  --bg:              #F3EBDD;  /* cream page background */
+  --text:            #3B2A20;  /* espresso, general text */
+  --text-muted:      #8C7462;  /* labels, secondary text */
+
+  /* board */
+  --board-bg:        #FBF7EF;  /* empty cell */
+  --line-thin:       #DCCDB6;  /* lines between cells */
+  --line-thick:      #3B2A20;  /* lines around 3×3 boxes + outer border */
+
+  /* numbers */
+  --given:           #2B1C13;  /* numbers that came with the puzzle */
+  --entered:         #9A6B47;  /* numbers you typed (caramel) */
+  --note:            #7D6655;  /* small candidate numbers */
+  --error:           #B4473A;  /* a number that clashes with another */
+
+  /* highlights */
+  --selected:        #E8D2A6;  /* the cell you tapped */
+  --peer:            #F0E5D0;  /* same row / column / box as selected */
+  --same-digit:      #DDC08E;  /* other cells with the same number */
+  --note-match:      #9A6B47;  /* candidate matching the selected number */
+
+  /* hints */
+  --hint-unit:       #EADFC8;  /* row/column/box the hint is about */
+  --hint-focus:      #CFE0C3;  /* cells the hint points at (soft sage) */
+  --hint-target:     #A9C795;  /* the cell to fill in */
+  --hint-strike:     #B4473A;  /* candidates the hint rules out */
+
+  /* controls */
+  --button-bg:       #FBF7EF;
+  --button-text:     #3B2A20;
+  --button-border:   #DCCDB6;
+  --button-active:   #3B2A20;  /* "Notes on" background */
+  --button-active-text: #F3EBDD;
+  --accent:          #6F4E37;  /* primary buttons */
+  --accent-text:     #FBF7EF;
+
+  /* overlays */
+  --scrim:           rgba(43, 28, 19, 0.35);
+  --card-bg:         #FBF7EF;
+  --shadow:          0 8px 30px rgba(59, 42, 32, 0.18);
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Sudoku</title>
+  <meta name="theme-color" content="#F3EBDD">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sudoku">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Home -->
+  <main id="home" class="screen">
+    <h1 class="title">Sudoku</h1>
+    <div class="levels">
+      <button class="level" data-level="easy"><span>Easy</span><small></small></button>
+      <button class="level" data-level="medium"><span>Medium</span><small></small></button>
+      <button class="level" data-level="hard"><span>Hard</span><small></small></button>
+    </div>
+  </main>
+
+  <!-- Game -->
+  <main id="game" class="screen" hidden>
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">‹</button>
+      <div class="bar-title" id="level-label">Easy</div>
+      <button class="icon-btn" id="menu-btn" aria-label="More">•••</button>
+    </header>
+    <div id="menu" class="menu" hidden>
+      <button data-action="restart">Restart this puzzle</button>
+      <button data-action="new">New puzzle</button>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board-stage" id="stage">
+        <div class="cat-top" id="cat-top" aria-hidden="true"></div>
+        <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
+      </div>
+    </div>
+    <div class="cat-side" id="cat-side" aria-hidden="true"></div>
+
+    <section class="controls">
+      <div id="hint-card" class="hint-card" hidden>
+        <p id="hint-text"></p>
+        <div class="hint-actions">
+          <button id="hint-close" class="text-btn">Close</button>
+          <span id="hint-progress"></span>
+          <button id="hint-next" class="pill">Next</button>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="tool" id="undo"><span class="tool-icon">↶</span><span>Undo</span></button>
+        <button class="tool" id="erase"><span class="tool-icon">⌫</span><span>Erase</span></button>
+        <button class="tool" id="notes"><span class="tool-icon">✎</span><span>Notes <b id="notes-state">off</b></span></button>
+        <button class="tool" id="hint"><span class="tool-icon">💡</span><span>Hint</span></button>
+      </div>
+      <div class="pad" id="pad"></div>
+    </section>
+  </main>
+
+  <!-- Solved -->
+  <div id="solved" class="overlay" hidden>
+    <div class="card">
+      <div class="card-emoji" id="solved-art">☕</div>
+      <h2>Solved!</h2>
+      <p id="solved-sub"></p>
+      <div class="card-actions">
+        <button class="pill" id="solved-new">Next puzzle</button>
+        <button class="text-btn" id="solved-home">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
