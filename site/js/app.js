@@ -3,6 +3,7 @@ import { loadCats, catFor, startCats, stopCats, duckCats, peekNow } from './cats
 
 const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const STORE_KEY = 'mc-sudoku:v1';
+const RESUME_KEY = 'mc-sudoku:resume-after-update';
 const UNDO_LIMIT = 100;
 const LONG_PRESS_MS = 420;
 
@@ -361,14 +362,38 @@ function wire() {
   });
 }
 
+/**
+ * Offline support + updates. When a new version takes over while the app is open,
+ * reload once so it shows right away (progress is saved on every move).
+ * Also check for a new version whenever the app comes back to the foreground,
+ * since iOS often resumes a home-screen app instead of relaunching it.
+ */
+async function setUpUpdates() {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return; // first install: nothing stale on screen
+    reloading = true;
+    // come back to the same puzzle after the reload, not the home screen
+    if (game && !$('#game').hidden) sessionStorage.setItem(RESUME_KEY, game.level);
+    location.reload();
+  });
+  const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reg.update().catch(() => {});
+  });
+}
+
 async function init() {
   buildBoard();
   buildPad();
   wire();
   renderHome();
   [bank] = await Promise.all([fetch('puzzles.json').then((r) => r.json()), loadCats()]);
+  const resume = sessionStorage.getItem(RESUME_KEY);
+  if (resume && LEVELS[resume]) { sessionStorage.removeItem(RESUME_KEY); resumeOrStart(resume); }
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-  if ('serviceWorker' in navigator && !local) navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && !local) setUpUpdates();
   if (local) window.peekCat = peekNow;
 }
 
