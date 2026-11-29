@@ -1,3 +1,4 @@
 photos/
 .DS_Store
 __pycache__/
+site/zz-*
