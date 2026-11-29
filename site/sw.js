@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `mc-sudoku-${VERSION}`;
 const ASSETS = [
   './',
@@ -22,7 +22,11 @@ self.addEventListener('install', (e) => {
     const c = await caches.open(CACHE);
     await c.addAll(ASSETS);
     // cat images are listed in cats/cats.json — cache them too, for offline play
-    const cats = await fetch('cats/cats.json').then((r) => r.json()).catch(() => []);
+    const list = await fetch('cats/cats.json').then((r) => r.json()).catch(() => []);
+    const cats = list
+      .map((cat) => (typeof cat === 'string' ? { src: cat } : cat))
+      .filter((cat) => !cat.exclude)
+      .map((cat) => cat.src);
     await c.addAll(['cats/cats.json', ...cats]);
     await self.skipWaiting();
   })());
