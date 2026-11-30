@@ -65,7 +65,8 @@ function openGame() {
   $('#game').hidden = false;
   $('#solved').hidden = true;
   render();
-  startCats(catFor(game));
+  const cat = catFor(game); // assigned even when off, so turning cats on keeps this puzzle's cat
+  if (catsOn()) startCats(cat);
   save();
 }
 
@@ -156,7 +157,7 @@ function checkSolved() {
   setTimeout(() => {
     $('#solved-sub').textContent = `${LEVELS[game.level]} puzzle done.`;
     const art = $('#solved-art');
-    if (game.cat) {
+    if (game.cat && catsOn()) {
       const img = new Image();
       img.className = 'card-cat';
       img.alt = '';
@@ -293,6 +294,9 @@ function render(popCell) {
   for (let d = 1; d <= 9; d++) padButtons[d].classList.toggle('done', counts[d] >= 9);
 
   $('#notes').classList.toggle('on', notesMode);
+  $('#cats').classList.toggle('off', !catsOn());
+  $('#cats').setAttribute('aria-pressed', String(catsOn()));
+  $('#cats-state').textContent = catsOn() ? 'on' : 'off';
   $('#notes-state').textContent = notesMode ? 'on' : 'off';
   $('#pad').classList.toggle('notes-mode', notesMode);
 
@@ -311,6 +315,18 @@ function renderHome() {
   }
 }
 
+// ───────────── cats on/off ─────────────
+// Saved with the rest of your progress; on unless you turn it off.
+const catsOn = () => store.catsOn !== false;
+
+function toggleCats() {
+  store.catsOn = !catsOn();
+  save();
+  if (catsOn() && game && !game.solved) startCats(catFor(game));
+  else stopCats();
+  render();
+}
+
 // ───────────── menu ─────────────
 function closeMenu() { $('#menu').hidden = true; }
 
@@ -324,6 +340,7 @@ function wire() {
   $('#erase').addEventListener('click', erase);
   $('#notes').addEventListener('click', () => { notesMode = !notesMode; render(); });
   $('#hint').addEventListener('click', () => (hint ? closeHint() : showHint()));
+  $('#cats').addEventListener('click', toggleCats);
   $('#hint-next').addEventListener('click', hintNext);
   $('#hint-close').addEventListener('click', closeHint);
   $('#solved-new').addEventListener('click', () => newGame(game.level));
@@ -344,6 +361,7 @@ function wire() {
     if (k >= '1' && k <= '9') input(+k);
     else if (k === 'Backspace' || k === 'Delete' || k === '0') erase();
     else if (k === 'n' || k === 'N') { notesMode = !notesMode; render(); }
+    else if (k === 'c' || k === 'C') toggleCats();
     else if ((k === 'z' && (e.metaKey || e.ctrlKey)) || k === 'u') undo();
     else if (k === 'h') (hint ? closeHint() : showHint());
     else if (k === 'Escape') closeHint();

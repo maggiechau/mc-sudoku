@@ -3,7 +3,7 @@
 // GitHub Pages tells browsers to reuse files for 10 minutes (max-age=600). We
 // always revalidate with the server instead, so a deploy shows up on the next
 // launch rather than up to 10 minutes later.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `mc-sudoku-${VERSION}`;
 const ASSETS = [
   './',
