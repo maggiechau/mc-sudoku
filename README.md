@@ -20,11 +20,11 @@ Every color is in [site/css/theme.css](site/css/theme.css). Edit, reload.
 
 | Level | Rule |
 |---|---|
-| Easy | singles only, 36–40 givens |
-| Medium | needs pointing/claiming (no pairs), 1–3 steps with no single available, 23–28 givens |
+| Easy | box scans only (a number has one spot left in a 3×3 box); 12+ of them open at the start, at most 2 steps with only 1–2 open; 36–40 givens |
+| Medium | needs pointing/claiming (no pairs), 1–3 steps with no single available, at most 8 steps with no box scan and at most 6 harder singles (row/column scan or last number in a cell); 23–28 givens |
 | Hard | needs a pair/triple, or 4+ stuck steps; never X-Wing or beyond; 22–27 givens |
 
-Regenerate (300 per level, ~1 min) and check that hints can solve every puzzle:
+Regenerate (300 per level, ~4 min) and check that hints can solve every puzzle:
 
 ```bash
 python3 tools/generate.py 300

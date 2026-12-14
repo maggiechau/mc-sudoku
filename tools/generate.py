@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Generate the puzzle bank, calibrated to NYT difficulty.
 
-Rules (from grading NYT puzzles, Nov 2026):
-  easy   - singles only, 36-40 givens
-  medium - needs pointing/claiming (no pairs), 1-3 steps with no single available, 23-28 givens
+Rules (from grading NYT puzzles, Nov-Dec 2026):
+  easy   - solvable with box scans alone (a number has one spot left in a 3x3 box),
+           >=12 box scans open at the start, <=2 steps with only 1-2 open; 36-40 givens
+  medium - needs pointing/claiming (no pairs), 1-3 steps with no single available,
+           <=8 steps with no box scan open, <=6 harder singles (line scan or
+           last-number-in-cell); 23-28 givens
   hard   - still no X-Wing or beyond, but needs a pair/triple with >=2 stuck steps,
            or has >=4 stuck steps; 22-27 givens
 
@@ -17,7 +20,7 @@ import sys
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(__file__))
-from grader import PEERS, TIER, Solver, count_solutions  # noqa: E402
+from grader import BOXES, PEERS, TIER, Solver, count_solutions  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "site", "puzzles.json")
 SUBSETS = {"naked pair", "hidden pair", "naked triple"}
@@ -66,6 +69,41 @@ def analyse(g):
     return tier, counts, stuck
 
 
+def box_scans(s):
+    """Cells a player can fill right now by box scanning alone (the easiest move to spot)."""
+    found = set()
+    for b in BOXES:
+        for d in range(1, 10):
+            spots = [i for i in b if d in s.c[i]]
+            if len(spots) == 1:
+                found.add(spots[0])
+    return len(found)
+
+
+def feel(g):
+    """How a puzzle feels to play: open box scans at each step and how many harder singles it needs."""
+    s = Solver(g)
+    open_moves, harder = [], 0
+    while 0 in s.g:
+        open_moves.append(box_scans(s))
+        name = s.step()
+        if name is None:
+            return None
+        if name in ("hidden single (line)", "naked single"):
+            harder += 1
+    return {
+        "start": open_moves[0],
+        "thin": sum(1 for n in open_moves if n <= 2),
+        "box_dry": sum(1 for n in open_moves if n == 0),
+        "harder": harder,
+    }
+
+
+def easy_enough(g):
+    f = feel(g)
+    return f is not None and f["box_dry"] == 0 and f["harder"] == 0 and f["start"] >= 12 and f["thin"] <= 2
+
+
 def classify(g):
     a = analyse(g)
     if a is None:
@@ -78,23 +116,30 @@ def classify(g):
         return None
     extra = {k for k in counts if TIER[k] == 2}
     if extra == {"pointing / claiming"} and 1 <= stuck <= 3 and 23 <= givens <= 28:
-        return "medium"
+        f = feel(g)
+        if f["box_dry"] <= 8 and f["harder"] <= 6:
+            return "medium"
+        return None
     if ((extra & SUBSETS and stuck >= 2) or stuck >= 4) and 22 <= givens <= 27:
         return "hard"
     return None
 
 
-def make_easy(sol, g, rng):
-    """Add clues back to a singles-only puzzle until it has 36-40 givens."""
-    target = rng.randint(36, 40)
-    empties = [i for i in range(81) if g[i] == 0]
-    rng.shuffle(empties)
-    g = g[:]
-    for i in empties:
-        if sum(1 for v in g if v) >= target:
-            break
-        g[i] = sol[i]
-    return g
+def make_easy(sol, g, rng, tries=30):
+    """Add clues back to a singles-only puzzle until it has 36-40 givens and plays easy.
+    Returns None if no mix of added clues gets there."""
+    for _ in range(tries):
+        target = rng.randint(36, 40)
+        empties = [i for i in range(81) if g[i] == 0]
+        rng.shuffle(empties)
+        out = g[:]
+        for i in empties:
+            if sum(1 for v in out if v) >= target:
+                break
+            out[i] = sol[i]
+        if easy_enough(out):
+            return out
+    return None
 
 
 def worker(seed):
@@ -103,6 +148,8 @@ def worker(seed):
     level = classify(g)
     if level == "easy":
         g = make_easy(sol, g, rng)
+        if g is None:
+            return None
     if level is None:
         return None
     enc = lambda grid: "".join(str(v) for v in grid)
